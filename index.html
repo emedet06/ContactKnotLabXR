@@ -69,6 +69,10 @@ dl.kv dd{margin:0;font-family:var(--f-math);font-size:15px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .xr{display:flex;gap:6px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.symtab{display:grid;grid-template-columns:auto auto 1fr 1.3fr;gap:4px 10px;font-size:12.5px;align-items:baseline}
+.symtab .h{color:#8e9cae;font-size:12px}
+.lnk{background:none;border:0;padding:0;color:#ffd38a;font:inherit;cursor:pointer;text-decoration:underline dotted;text-align:left}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
 .chart{width:100%;height:auto;display:block;border-radius:12px;margin:8px 0 4px;cursor:pointer;background:#0e1521}
 .rail{max-height:calc(100% - 64px);overflow:auto}
@@ -98,6 +102,8 @@ dl.kv dd{margin:0;font-family:var(--f-math);font-size:15px}
         <button class="tb" data-show="ribbon" aria-pressed="false">Kontakt şeridi</button>
         <button class="tb" data-show="rays" aria-pressed="false">İzdüşüm ışınları</button>
         <button class="tb" data-show="boards" aria-pressed="true">Ön ve Lagrange izdüşümleri</button>
+        <button class="tb" data-show="arrows" aria-pressed="true">İtme okları</button>
+        <button class="tb" data-show="legcol" aria-pressed="false">Legendrian mı? (renk)</button>
       </div>
       <div class="group"><h3>Çerçeveler · itme</h3>
         <button class="btn pri" id="push">K’yi düzlemler boyunca it</button>
@@ -105,6 +111,12 @@ dl.kv dd{margin:0;font-family:var(--f-math);font-size:15px}
         <button class="tb" id="frb" aria-pressed="false"><i class="sw" style="background:#4fd8e8"></i>Tahta K′ (ön izdüşüm)</button>
         <button class="tb" id="frs" aria-pressed="false"><i class="sw" style="background:#7ddc6f"></i>Seifert K′</button>
         <button class="tb" id="rwbtn" aria-pressed="false"><i class="sw" style="background:#ffb14a"></i>Teğeti gezdir (rot)</button>
+      </div>
+      <div class="group"><h3>Simetriler: (±x, ±y, ±z)</h3>
+        <div class="row3"><button class="tb" data-symb="rz" title="z ekseni çevresinde π: (x, y, z) ↦ (−x, −y, z)">↻ z</button><button class="tb" data-symb="rx" title="x ekseni çevresinde π: (x, y, z) ↦ (x, −y, −z)">↻ x</button><button class="tb" data-symb="ry" title="y ekseni çevresinde π: (x, y, z) ↦ (−x, y, −z)">↻ y</button></div>
+        <div class="row3"><button class="tb" data-symb="mz" title="xy düzlemine ayna: z ↦ −z">ayna xy</button><button class="tb" data-symb="my" title="xz düzlemine ayna: y ↦ −y">ayna xz</button><button class="tb" data-symb="mx" title="yz düzlemine ayna: x ↦ −x">ayna yz</button></div>
+        <div class="row2"><button class="tb" data-symb="mo" title="merkeze göre: (x, y, z) ↦ (−x, −y, −z)">merkez</button><button class="tb" id="symundo">Geri al</button></div>
+        <button class="tb" id="barbtn" aria-pressed="false">Aynadaki düzlemler ξ̄</button>
       </div>
       <div class="group"><h3>Kararlılaştır</h3>
         <div class="row2"><button class="tb" data-tool="stabP" aria-pressed="false">S₊ ekle <kbd>4</kbd></button><button class="tb" data-tool="stabM" aria-pressed="false">S₋ ekle <kbd>5</kbd></button></div>
@@ -126,6 +138,11 @@ dl.kv dd{margin:0;font-family:var(--f-math);font-size:15px}
       <p class="note" id="rotwnote"></p>
       <div class="row2"><button class="btn" id="rwplay">Durdur</button><button class="btn" id="labnext">Sonraki bileşen</button></div>
       <p class="note">Grafiğe tıklayınca nokta oraya gider.</p>
+    </section>
+    <section><h2>Simetriler</h2>
+      <p class="note">(x, y, z) ↦ (±x, ±y, ±z) dönüşümleri. Bir dönüşüme tıklayınca düğüm bir yol boyunca ona götürülür; yol boyunca düğümün rengi Legendrian olup olmadığını gösterir (yeşil: düzlemlere teğet).</p>
+      <div class="symtab" id="symtab"></div>
+      <p class="note">Bir kontakt yapı kendi yönünü belirler (α∧dα’nın işareti α’nın seçimine bağlı değil), bu yüzden yönü ters çeviren (det = −1) hiçbir dönüşüm kontaktomorfizm olamaz. Yönü koruyan üçü (eksenler çevresinde π dönmeler) kontaktomorfizmdir. Fuchs–Tabachnikov ve Ng’nin Legendrian aynası (x, −y, −z)’dir; ön izdüşümde x eksenine göre yansımadır.</p>
     </section>
     <section><h2>Bennequin eşitsizliği</h2><div id="benbox"></div></section>
     <section><h2>Ne görüyorsunuz?</h2><div id="explain" class="note"></div>
@@ -1664,6 +1681,36 @@ var CT = (function () {
   function otCircle(R, N) { N = N || 240; const P = []; for (let i = 0; i < N; i++) { const t = 2 * Math.PI * i / N; P.push(R * Math.cos(t), R * Math.sin(t), 0); } return P; }
 
 
+  // ======================= the eight maps (x, y, z) ↦ (±x, ±y, ±z) =======================
+  // Push-forward of a structure under the reflection M = diag(1, 1, −1): the plane at q is M(ξ at Mq), so the 1-form is M·α(Mq).
+  // Every orientation-reversing diagonal map sends ξ to this same ξ̄ (they differ from M by a rotation that preserves ξ).
+  function mirrorOf(S) { return { id: S.id + 'bar', base: S.id, alpha: (x, y, z) => { const a = S.alpha(x, y, -z); return [a[0], a[1], -a[2]]; }, section: (x, y, z) => { const s = S.section(x, y, -z); return [s[0], s[1], -s[2]]; } }; }
+  const BAR = { std: mirrorOf(STD), ot: mirrorOf(OT) };
+  // what φ = diag(e) does to S: is φ_*ξ = ξ (compare the 1-forms E·α(Eq) and α(q) at sample points), and with which coorientation
+  function classifyMap(S, e) { let par = 0, anti = 0, other = 0;
+    for (let k = 0; k < 80; k++) { const q = [2.6 * Math.sin(k * 1.7 + 0.3), 2.6 * Math.cos(k * 2.3), 1.8 * Math.sin(k * 0.9 + 1)]; const a = S.alpha(q[0], q[1], q[2]), b0 = S.alpha(e[0] * q[0], e[1] * q[1], e[2] * q[2]), b = [e[0] * b0[0], e[1] * b0[1], e[2] * b0[2]];
+      const c = cross(a, b), sn = hyp(c[0], c[1], c[2]) / ((hyp(a[0], a[1], a[2]) * hyp(b[0], b[1], b[2])) || 1); if (sn > 1e-9) other++; else if (dot(a, b) > 0) par++; else anti++; }
+    return { det: e[0] * e[1] * e[2], contacto: other === 0, coori: other ? 0 : anti === 0 ? 1 : par === 0 ? -1 : 0 }; }
+  function applyDiag(P, e) { const n = P.length / 3, Q = new Float64Array(3 * n); for (let i = 0; i < n; i++) for (let q = 0; q < 3; q++) Q[3 * i + q] = e[q] * P[3 * i + q]; return Q; }
+  // A path of maps from the identity (t = 0) to diag(e) (t = 1), for the picture.
+  // · Rotation by π about z: through contactomorphisms. (x, y, z) ↦ (x, y, z − xy/2) carries ξ_std = ker(dz − y dx) to the
+  //   rotation-symmetric ker(dz − ½(x dy − y dx)), where every rotation about z is a contactomorphism; conjugating back, the rotation by
+  //   π becomes (−x, −y, z) (xy is unchanged). So this is a contact isotopy: the knot stays Legendrian all the way. (ξ_OT is already
+  //   rotation-symmetric.)
+  // · Rotations by π about x or y: ordinary rotations. No path of contactomorphisms can do it: they reverse the coorientation.
+  // · Reflections: the coordinate is scaled from 1 to −1 (the knot goes flat through the mirror); the point reflection is the
+  //   z-rotation followed by the z-mirror.
+  function mapPath(S, e, t) { const std = (S.base || S.id) === 'std', sg = S.base ? 1 : -1, rot = (a, b, th) => [a * Math.cos(th) - b * Math.sin(th), a * Math.sin(th) + b * Math.cos(th)];
+    const rz = (p, th) => { const [a, b] = rot(p[0], p[1], th); if (!std) return [a, b, p[2]]; const c = p[2] + sg * p[0] * p[1] / 2; return [a, b, c - sg * a * b / 2]; };
+    const k = e.join(',');
+    if (k === '-1,-1,1') return (p) => rz(p, Math.PI * t);
+    if (k === '1,-1,-1') return (p) => { const [b, c] = rot(p[1], p[2], Math.PI * t); return [p[0], b, c]; };
+    if (k === '-1,1,-1') return (p) => { const [c, a] = rot(p[2], p[0], Math.PI * t); return [a, p[1], c]; };
+    if (k === '-1,-1,-1') { const u = Math.min(1, 2 * t), v = Math.max(0, 2 * t - 1); return (p) => { const q = rz(p, Math.PI * u); return [q[0], q[1], q[2] * Math.cos(Math.PI * v)]; }; }
+    const f = Math.cos(Math.PI * t); return (p) => [e[0] < 0 ? p[0] * f : p[0], e[1] < 0 ? p[1] * f : p[1], e[2] < 0 ? p[2] * f : p[2]]; }
+  // |α(T)| / |T| at each vertex (central differences): 0 where K is tangent to the planes
+  function legErrors(S, P) { const n = P.length / 3, E = new Float64Array(n); for (let i = 0; i < n; i++) { const a = (i - 1 + n) % n, b = (i + 1) % n, T = [P[3 * b] - P[3 * a], P[3 * b + 1] - P[3 * a + 1], P[3 * b + 2] - P[3 * a + 2]], N = normal(S, vget(P, i)); E[i] = Math.abs(dot(N, T)) / (hyp(T[0], T[1], T[2]) || 1); } return E; }
+
   // ======================= stabilisation at a chosen point (ξ_std) =======================
   // A stabilisation is a small curl added to the Lagrangian projection (a zigzag in the front). Along a short x-monotone piece around
   // vertex idx the curve (x, y) gets a loop of radius R; z = ∫ y dx is rebuilt, and a small bump in y elsewhere on the piece restores
@@ -1830,7 +1877,7 @@ var CT = (function () {
       const N = normal(S, m); let s = S.section(m[0], m[1], m[2]); s = unit(s.map((x, q) => x - dot(s, N) * N[q])); const a = Math.atan2(dot(cross(s, T), N), dot(s, T));
       if (prev !== null) { let d = a - prev; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; acc += d; } else acc = a; prev = a; out[i] = acc; }
     return out; }
-  return { diagramFeatures, projRadii, offsetVar, projRadius, stabilize, framingLab, pushTally, lkFast, GENERIC, refine, maxStep, tangents, contactFrame, boardFrame, frontFrame, seifertFrame, stepAt, rotAbout, offset, relTwist, tangentAngle, thinSafe, curveLen, thin, flattenMicro, tidyStd, smoothStd, frontFromStroke, separation, STRUCTS, STD, OT, normal, penStep, legendrianError, connect, frontLift, saucer, zig, PRESETS, cusps, lkPoly, rotTriv, windingXY, pushOff, invariants, otCircle, FRONT_B, LAG_B, unit, dot, cross };
+  return { BAR, mirrorOf, classifyMap, applyDiag, mapPath, legErrors, diagramFeatures, projRadii, offsetVar, projRadius, stabilize, framingLab, pushTally, lkFast, GENERIC, refine, maxStep, tangents, contactFrame, boardFrame, frontFrame, seifertFrame, stepAt, rotAbout, offset, relTwist, tangentAngle, thinSafe, curveLen, thin, flattenMicro, tidyStd, smoothStd, frontFromStroke, separation, STRUCTS, STD, OT, normal, penStep, legendrianError, connect, frontLift, saucer, zig, PRESETS, cusps, lkPoly, rotTriv, windingXY, pushOff, invariants, otCircle, FRONT_B, LAG_B, unit, dot, cross };
 })();
 if (typeof module !== 'undefined') module.exports = CT;
 
@@ -1853,11 +1900,12 @@ const fmtName = (n) => n.replace(/_(\d+)/, (m, d) => d.replace(/\d/g, (c) => '�
 /* ======================= state ======================= */
 const S = {
   struct: 'std', tool: 'orbit', comps: [], open: null, xr: false, ar: false,
-  show: { planes: true, slice: false, ribbon: false, rays: false, boards: true },
+  show: { planes: true, slice: false, ribbon: false, rays: false, boards: true, arrows: true, legcol: false },
   push: { on: false, mode: 'plane', t0: 0, k: 0 }, inv: null, id: null, dirty: true, analyseAt: 0,
-  fr: { board: false, seifert: false }, rw: { on: false, play: true, s: 0, t0: 0, base: 0 }, lab: null, tally: null, labC: 0, stabHi: null, stabMsg: null, pick: null,
+  fr: { board: false, seifert: false }, rw: { on: false, play: true, s: 0, t0: 0, base: 0 }, lab: null, tally: null, labC: 0, stabHi: null, stabMsg: null, pick: null, bar: false, symAnim: null, symUndo: null, symMsg: null, symLast: '',
 };
-const ST = () => CT.STRUCTS[S.struct];
+const ST = () => (S.bar ? CT.BAR[S.struct] : CT.STRUCTS[S.struct]);
+const isStd = () => S.struct === 'std' && !S.bar; // the front/Lagrangian formulas hold for ξ_std only
 const U = 0.1; // metres per model unit
 const BOX = { std: { x: 2.6, y: 2.0, z: 2.0 }, ot: { x: 4.4, y: 4.4, z: 1.6 } };
 
@@ -1891,7 +1939,7 @@ const openMat = new THREE.MeshStandardMaterial({ color: 0xffd38a, roughness: 0.4
 const pushMat = new THREE.MeshStandardMaterial({ color: 0xe070ff, roughness: 0.4 });
 const ribbonMat = new THREE.MeshBasicMaterial({ color: 0x9fe3ff, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false });
 const pushRibbonMat = new THREE.MeshBasicMaterial({ color: 0xe070ff, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
-function disposeGroup(g) { for (const o of [...g.children]) { g.remove(o); if (o.geometry) o.geometry.dispose(); } }
+function disposeGroup(g) { for (const o of [...g.children]) { g.remove(o); o.traverse((c) => { if (c.isInstancedMesh && c.dispose) c.dispose(); if (c.geometry && !c.geometry.userData.shared) c.geometry.dispose(); }); } }
 let toastT = 0; function flash(msg) { const t = $('toast'); const d = document.createElement('div'); d.textContent = msg; t.prepend(d); while (t.children.length > 3) t.lastChild.remove(); setTimeout(() => d.remove(), 6500); }
 
 /* ======================= contact planes ======================= */
@@ -1965,13 +2013,13 @@ function drawProjected(B, comps, uv, crossings, opt) {
 }
 function signDot(B, T, x, y, sgn, r) { const g = B.ctx; g.fillStyle = sgn > 0 ? C.plus : C.minus; g.beginPath(); g.arc(T.X(x), T.Y(y), r || 15, 0, 2 * Math.PI); g.fill(); g.fillStyle = '#0d1420'; g.font = `700 ${Math.round((r || 15) * 1.5)}px "IBM Plex Sans"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sgn > 0 ? '+' : '−', T.X(x), T.Y(y) + 1); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; }
 function drawBoards() {
-  const comps = S.comps.slice(), inv = S.inv, std = S.struct === 'std';
+  const comps = S.comps.slice(), inv = S.inv, std = isStd();
   // ---- front ----
   const fl = []; let fT = null;
   if (inv && std) { const c0 = inv.comps; const w = c0.map((r) => r.wFront), cu = c0.map((r) => r.cusps.length);
     if (comps.length === 1) fl.push(`tb = w − ½·kasp = ${mn(w[0])} − ${cu[0]}/2 = ${mn(c0[0].tbFront)}`, `rot = ½(D − U) = ½(${c0[0].D} − ${c0[0].U}) = ${mn(c0[0].rotFront)}`);
     else c0.forEach((r, i) => fl.push(`K${sub(i)}: tb = ${mn(r.wFront)} − ${r.cusps.length}/2 = ${mn(r.tbFront)} · rot = ${mn(r.rotFront)}`)); }
-  if (!std) fl.push('ξ_OT için ön izdüşüm formülleri geçmez;', 'tb itmeyle, rot düzlem alanının çatısıyla hesaplanır.');
+  if (!std) fl.push(S.bar ? 'Aynadaki yapı: ön izdüşüm formülleri burada kullanılmıyor;' : 'ξ_OT için ön izdüşüm formülleri geçmez;', 'tb itmeyle, rot düzlem alanının çatısıyla hesaplanır.');
   boardFrame(front, 'Ön izdüşüm (xz): y = dz/dx', fl, labBoardLines('front'));
   if (comps.length || S.open) {
     const uvF = (P, i) => [P[3 * i], P[3 * i + 2]];
@@ -2001,19 +2049,19 @@ const knotGroup = new THREE.Group(); mm.add(knotGroup);
 const extraGroup = new THREE.Group(); mm.add(extraGroup);
 const openMesh = new THREE.Mesh(new THREE.BufferGeometry(), openMat); mm.add(openMesh);
 const KR = 0.028; // tube radius (model units)
-function buildKnot() {
-  disposeGroup(knotGroup); S.comps.forEach((P) => knotGroup.add(new THREE.Mesh(tubeGeometry(P, KR, true, 10), knotMat)));
+function buildKnot(noExtras) {
+  disposeGroup(knotGroup); S.comps.forEach((P) => { const g = tubeGeometry(P, KR, true, 10); if (S.show.legcol) legColours(g, P); knotGroup.add(new THREE.Mesh(g, S.show.legcol ? knotColMat : knotMat)); });
   // orientation arrows
   S.comps.forEach((P) => { const n = P.length / 3; for (let a = 0; a < 3; a++) { const i = Math.floor((a + 0.3) * n / 3), j = (i + 2) % n; const d = new THREE.Vector3(P[3 * j] - P[3 * i], P[3 * j + 1] - P[3 * i + 1], P[3 * j + 2] - P[3 * i + 2]).normalize();
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.15, 14), knotMat); cone.position.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); knotGroup.add(cone); } });
-  buildExtras();
+  if (!noExtras) buildExtras();
 }
 function buildOpen() { openMesh.geometry.dispose(); const P = S.open ? S.open.flat() : []; openMesh.geometry = P.length >= 6 ? tubeGeometry(P, KR, false, 8) : new THREE.BufferGeometry(); }
 function tangentAt(P, i) { const n = P.length / 3, a = (i - 1 + n) % n, b = (i + 1) % n; return CT.unit([P[3 * b] - P[3 * a], P[3 * b + 1] - P[3 * a + 1], P[3 * b + 2] - P[3 * a + 2]]); }
-function pushDir(P, i, mode) { const p = [P[3 * i], P[3 * i + 1], P[3 * i + 2]], N = CT.normal(ST(), p); if (mode === 'reeb') return S.struct === 'std' ? [0, 0, 1] : N; return CT.unit(CT.cross(N, tangentAt(P, i))); }
+function pushDir(P, i, mode) { const p = [P[3 * i], P[3 * i + 1], P[3 * i + 2]], N = CT.normal(ST(), p); if (mode === 'reeb') return isStd() ? [0, 0, 1] : N; return CT.unit(CT.cross(N, tangentAt(P, i))); }
 // how far to push for the picture: along ∂z in ξ_std the copy must stay below the smallest height gap at a crossing of the Lagrangian projection
 // (points with the same (x, y) are the only ones a vertical shift can bring together); otherwise well inside half the distance to other strands
-function dispEps(c) { const inv = S.inv; if (!inv) return 0.05; const r = inv.comps[c]; if (S.push.mode === 'reeb' && S.struct === 'std' && inv.lag) { let g = Infinity; inv.lag.cr.forEach((x) => { if (x.a.c === c || x.b.c === c) g = Math.min(g, Math.abs(x.ha - x.hb)); }); return Math.min(0.3, 0.45 * (isFinite(g) ? g : 1), 0.4 * r.sep); } return Math.min(0.18, 0.4 * r.sep); }
+function dispEps(c) { const inv = S.inv; if (!inv) return 0.05; const r = inv.comps[c]; if (S.push.mode === 'reeb' && isStd() && inv.lag) { let g = Infinity; inv.lag.cr.forEach((x) => { if (x.a.c === c || x.b.c === c) g = Math.min(g, Math.abs(x.ha - x.hb)); }); return Math.min(0.3, 0.45 * (isFinite(g) ? g : 1), 0.4 * r.sep); } return Math.min(0.18, 0.4 * r.sep); }
 function pushCurve(P, eps, mode) { const n = P.length / 3, Q = new Float64Array(3 * n); for (let i = 0; i < n; i++) { const d = pushDir(P, i, mode); for (let q = 0; q < 3; q++) Q[3 * i + q] = P[3 * i + q] + eps * d[q]; } return Q; }
 function ribbonMesh(A, B, mat) { const n = A.length / 3, pos = new Float32Array(6 * n), idx = []; for (let k = 0; k < n; k++) { for (let q = 0; q < 3; q++) { pos[6 * k + q] = A[3 * k + q]; pos[6 * k + 3 + q] = B[3 * k + q]; } const j = (k + 1) % n; idx.push(2 * k, 2 * j, 2 * j + 1, 2 * k, 2 * j + 1, 2 * k + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, mat); m.renderOrder = 2; return m; }
@@ -2027,9 +2075,10 @@ function buildExtras() {
   } else S.pushCurves = null;
   if (S.lab) { const k = S.push.k; S.lab.data.forEach((d) => { const e = disp3(d);
     [['board', boardMat, boardRibMat], ['seifert', seifMat, seifRibMat]].forEach(([f, mat, rib]) => { if (!S.fr[f]) return; const Q = CT.offset(d.P, d.frames[f], e * k); extraGroup.add(new THREE.Mesh(tubeGeometry(Q, KR * 0.55, true, 8), mat)); extraGroup.add(ribbonMesh(d.P, Q, rib)); }); }); }
+  pushArrows();
   if (S.stabHi) { const P = S.comps[S.stabHi.c]; if (P) { const seg = P.slice(3 * Math.max(0, S.stabHi.from - 2), 3 * Math.min(P.length / 3, S.stabHi.to + 2)); if (seg.length >= 9) extraGroup.add(new THREE.Mesh(tubeGeometry(seg, KR * 1.8, false, 10), stabMat)); } }
   // cusps: the tangent is ∂y there, so the line of sight of the front projection is tangent to K
-  if (inv && S.struct === 'std') { const by = BOX.std.y + 0.9;
+  if (inv && isStd()) { const by = BOX.std.y + 0.9;
     inv.comps.forEach((r) => (r.cusps || []).forEach((q) => { const col = q.up ? 0x6fd59a : 0xff9a4a; const s = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), new THREE.MeshBasicMaterial({ color: col })); s.position.set(q.x, q.y, q.z); extraGroup.add(s);
       const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(q.x, q.y - 0.7, q.z), new THREE.Vector3(q.x, by, q.z)]), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9 })); extraGroup.add(l); }));
     if (S.show.rays) { const pts = []; S.comps.forEach((P) => { const n = P.length / 3, st = Math.max(1, Math.floor(n / 60)); for (let i = 0; i < n; i += st) pts.push(new THREE.Vector3(P[3 * i], P[3 * i + 1], P[3 * i + 2]), new THREE.Vector3(P[3 * i], by, P[3 * i + 2])); });
@@ -2170,16 +2219,75 @@ const stabMarker = new THREE.Mesh(new THREE.SphereGeometry(0.08, 18, 12), new TH
 function pickKnot(R) { const o = R.o, dd = R.d.clone().normalize(); let best = null;
   S.comps.forEach((P, c) => { const n = P.length / 3; for (let i = 0; i < n; i++) { const wx = P[3 * i] - o.x, wy = P[3 * i + 1] - o.y, wz = P[3 * i + 2] - o.z, t = wx * dd.x + wy * dd.y + wz * dd.z; if (t < 0) continue; const q = wx * wx + wy * wy + wz * wz - t * t; if (!best || q < best.q) best = { c, i, q }; } });
   if (best && best.q > 0.09) best = null;
-  if (S.show.boards && S.struct === 'std' && (!best || best.q > 0.02)) { const h = hitPlane(R, new THREE.Vector3(0, BOX.std.y + 0.9, 0), new THREE.Vector3(0, 1, 0)); if (h && Math.abs(h.x) < front.W / 2 && Math.abs(h.z) < front.H / 2) { let fb = null; S.comps.forEach((P, c) => { const n = P.length / 3; for (let i = 0; i < n; i++) { const q = (P[3 * i] - h.x) ** 2 + (P[3 * i + 2] - h.z) ** 2; if (!fb || q < fb.q) fb = { c, i, q }; } }); if (fb && fb.q < 0.03) best = fb; } }
+  if (S.show.boards && isStd() && (!best || best.q > 0.02)) { const h = hitPlane(R, new THREE.Vector3(0, BOX.std.y + 0.9, 0), new THREE.Vector3(0, 1, 0)); if (h && Math.abs(h.x) < front.W / 2 && Math.abs(h.z) < front.H / 2) { let fb = null; S.comps.forEach((P, c) => { const n = P.length / 3; for (let i = 0; i < n; i++) { const q = (P[3 * i] - h.x) ** 2 + (P[3 * i + 2] - h.z) ** 2; if (!fb || q < fb.q) fb = { c, i, q }; } }); if (fb && fb.q < 0.03) best = fb; } }
   return best; }
 function showPick(pk) { S.pick = pk; const on = !!pk && S.tool.startsWith('stab'); stabMarker.visible = on; if (on) { const P = S.comps[pk.c]; stabMarker.position.set(P[3 * pk.i], P[3 * pk.i + 1], P[3 * pk.i + 2]); stabMarker.material.color.set(S.tool === 'stabP' ? 0xffc23d : 0x7fd3ff); } }
 function applyStab(pk) {
-  if (S.struct !== 'std') { flash('Kararlılaştırma burada ξstd’de yapılıyor: ön izdüşüme bir zikzak eklenir.'); return; }
+  if (!isStd()) { flash('Kararlılaştırma burada ξstd’de yapılıyor: ön izdüşüme bir zikzak eklenir.'); return; }
   if (!pk) { flash('Düğümün üzerinde (ya da ön tahtada düğümün çizgisinde) bir nokta gösterin.'); return; }
   const sign = S.tool === 'stabP' ? 1 : -1, r0 = S.inv && S.inv.comps[pk.c]; const r = CT.stabilize(S.comps.map((P) => Float64Array.from(P)), pk.c, pk.i, sign);
   if (!r || !r.P) { flash(`Buraya zikzak sığmadı (${r ? r.err : '?'}); biraz öteye deneyin.`); return; }
   S.comps[pk.c] = Array.from(r.P); S.stabHi = { c: pk.c, from: r.from, to: r.to, t0: performance.now() }; S.stabMsg = r0 ? { c: pk.c, sign, tb: r0.tb, rot: r0.rot, moved: r.moved } : null; showPick(null);
   buildKnot(); S.dirty = true; S.analyseAt = 0; }
+
+/* ======================= the eight maps (±x, ±y, ±z): which are contactomorphisms, and what they do to K ======================= */
+const SYMS = {
+  rz: { e: [-1, -1, 1], f: '(−x, −y, z)', what: 'z ekseni çevresinde π' }, rx: { e: [1, -1, -1], f: '(x, −y, −z)', what: 'x ekseni çevresinde π' }, ry: { e: [-1, 1, -1], f: '(−x, y, −z)', what: 'y ekseni çevresinde π' },
+  mz: { e: [1, 1, -1], f: '(x, y, −z)', what: 'xy düzlemine ayna', plane: 'z' }, my: { e: [1, -1, 1], f: '(x, −y, z)', what: 'xz düzlemine ayna', plane: 'y' }, mx: { e: [-1, 1, 1], f: '(−x, y, z)', what: 'yz düzlemine ayna', plane: 'x' },
+  mo: { e: [-1, -1, -1], f: '(−x, −y, −z)', what: 'merkeze göre yansıma' } };
+const mirMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+const mirEdgeMat = new THREE.LineBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.7 });
+const mirror = new THREE.Group(); mirror.visible = false; mm.add(mirror);
+{ const s = 6.4; mirror.add(new THREE.Mesh(new THREE.PlaneGeometry(s, s), mirMat)); const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(s, s)), mirEdgeMat); mirror.add(e); }
+function showMirror(plane) { mirror.visible = !!plane; if (!plane) return; mirror.rotation.set(0, 0, 0); if (plane === 'x') mirror.rotation.y = Math.PI / 2; else if (plane === 'y') mirror.rotation.x = Math.PI / 2; }
+function symMap(key) {
+  const sym = SYMS[key]; if (!sym) return; if (!S.comps.length) { flash('Önce bir Legendrian düğüm seçin ya da çizip kapatın.'); return; } if (S.symAnim) return;
+  const S0 = ST(), cls = CT.classifyMap(S0, sym.e), r0 = S.inv ? S.inv.comps.map((r) => ({ tb: r.tb, rot: r.rot })) : null, f0 = knotFacts();
+  S.symUndo = { comps: S.comps.map((P) => P.slice()), bar: S.bar };
+  // the push-offs and the walker belong to the old position: switch them off for the move
+  S.push.on = false; S.fr.board = S.fr.seifert = false; S.rw.on = false; S.lab = null; S.tally = null; $('push').textContent = 'K’yi düzlemler boyunca it';
+  S.symAnim = { key, e: sym.e, t0: performance.now(), dur: 2800, base: S.comps.map((P) => Float64Array.from(P)), cls, r0, name0: f0 ? f0.name : '', S0, legPrev: S.show.legcol };
+  S.show.legcol = true; syncShowButtons(); showMirror(sym.plane || (key === 'mo' ? 'z' : null)); buildExtras(); updateWalker(); syncLabUI(); explain(); drawMenu();
+}
+function symTick(now) { const A = S.symAnim; if (!A) return; const t = Math.min(1, (now - A.t0) / A.dur), u = t * t * (3 - 2 * t), f = CT.mapPath(A.S0, A.e, u);
+  if (t < 1) { S.comps = A.base.map((P) => { const n = P.length / 3, Q = new Array(3 * n); for (let i = 0; i < n; i++) { const q = f([P[3 * i], P[3 * i + 1], P[3 * i + 2]]); Q[3 * i] = q[0]; Q[3 * i + 1] = q[1]; Q[3 * i + 2] = q[2]; } return Q; }); buildKnot(true); return; }
+  S.comps = A.base.map((P) => Array.from(CT.applyDiag(P, A.e))); S.symAnim = null; S.symMsg = A; if (A.cls.contacto) S.show.legcol = A.legPrev; syncShowButtons();
+  buildKnot(); S.dirty = true; S.analyseAt = 0; }
+function symUndo() { const U = S.symUndo; if (!U || S.symAnim) return; S.comps = U.comps; S.symUndo = null; if (S.bar !== U.bar) toggleBar(); showMirror(null); buildKnot(); S.dirty = true; S.analyseAt = 0; flash('Geri alındı.'); }
+function toggleBar() { S.bar = !S.bar; $('barbtn').setAttribute('aria-pressed', String(S.bar)); buildPlanes(); placeBoards(); buildKnot(); S.dirty = true; S.analyseAt = 0; explain(); drawMenu(); }
+function symReport(A) { const inv = S.inv; if (!inv) return; const sym = SYMS[A.key], c = A.cls, ot = S.struct === 'ot';
+  const ch = A.r0 ? inv.comps.map((r, i) => `${inv.comps.length > 1 ? `K${sub(i)}: ` : ''}tb ${mn(A.r0[i].tb)} → ${mn(r.tb)}, rot ${mn(A.r0[i].rot)} → ${mn(r.rot)}`).join('; ') : '';
+  const f = knotFacts(), nm = f ? f.name : '';
+  let msg;
+  if (c.contacto && c.coori > 0) msg = `${sym.f}: φ*α = α, kontaktomorfizm. Üstelik kimliğe kontaktomorfizmlerle bağlanıyor (${ot ? 'ξOT z ekseni çevresinde dönmelerle değişmez' : '(x, y, z) ↦ (x, y, z − xy/2) ξstd’yi dönmelerle değişmeyen ker(dz − ½(x dy − y dx))’e götürür; orada her dönme kontaktomorfizm'}): düğüm yol boyunca hep Legendrian kaldı (yeşil). Aynı Legendrian düğüm: ${ch}.`;
+  else if (c.contacto) msg = `${sym.f}: φ*α = −α, kontaktomorfizm ama düzlemlerin ko-yönünü ters çevirir; kimliğe kontaktomorfizmlerle bağlanamaz (yolun ortasında düğüm Legendrian değildi: kırmızı). Sonuç Legendrian ayna μ(K): düğüm tipi aynı (${nm}), ${ch}. tb aynı kalır, rot işaret değiştirir. rot ≠ 0 ise μ(K) K’ye Legendrian izotopik olamaz; rot = 0 olsa da olmayabilir (Ng 2000).`;
+  else msg = `${sym.f}: yönü ters çeviren bir dönüşüm; hiçbir pozitif kontakt yapıyı korumaz. ${ot ? 'ξOT’yi ξ̄OT = ker(cos r dz − r sin r dθ)’ya' : 'ξstd’yi ξ̄ = ker(dz + y dx)’e'} götürür (negatif bir kontakt yapı: α∧dα < 0). Görüntü bu düzlemlere teğet değil (kırmızı); düğüm tipi ayna: ${A.name0} → ${nm}. “Aynadaki düzlemler” ile ξ̄’ya geçin: orada Legendrian.`;
+  flash(msg); S.symLast = msg; explain(); }
+function syncShowButtons() { document.querySelectorAll('[data-show]').forEach((b) => b.setAttribute('aria-pressed', String(!!S.show[b.dataset.show]))); }
+function renderSymTable() { const el = $('symtab'); if (!el) return; const S0 = ST(), ot = S.struct === 'ot', rows = [['id', [1, 1, 1], '(x, y, z)']].concat(Object.entries(SYMS).map(([k, s]) => [k, s.e, s.f]));
+  const bar = ot ? 'ξ̄OT' : 'ξ̄'; let h = '<span class="h">φ</span><span class="h">det</span><span class="h">ξ’ye ne olur</span><span class="h">K’ye ne olur</span>';
+  rows.forEach(([k, e, f]) => { const c = CT.classifyMap(S0, e); const what = c.contacto ? (c.coori > 0 ? 'φ*α = α ✓' : 'φ*α = −α ✓') : `→ ${S.bar ? (ot ? 'ξOT' : 'ξstd') : bar} ✗`;
+    const eff = k === 'id' ? '—' : c.contacto ? (c.coori > 0 ? 'aynı Legendrian düğüm (tb, rot aynı)' : 'Legendrian ayna μ(K): tb aynı, rot → −rot') : 'topolojik ayna m(K); bu yapıda Legendrian değil';
+    h += `<span>${k === 'id' ? f : `<button class="lnk" data-sym="${k}">${f}</button>`}</span><span>${e[0] * e[1] * e[2] > 0 ? '+1' : '−1'}</span><span>${what}</span><span>${eff}</span>`; });
+  el.innerHTML = h; el.querySelectorAll('[data-sym]').forEach((b) => b.addEventListener('click', () => symMap(b.dataset.sym))); }
+// ---- Legendrian colouring of K: |α(T)|/|T| from green (tangent to the planes) to red ----
+const knotColMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.05 });
+function legColours(geo, P) { const n = P.length / 3, E = CT.legErrors(ST(), P), cnt = geo.getAttribute('position').count, seg = Math.round(cnt / (n + 1)), col = new Float32Array(cnt * 3), c = new THREE.Color(), G = new THREE.Color(0x7ddc6f), Yl = new THREE.Color(0xffd38a), R = new THREE.Color(0xff5a5a);
+  for (let k = 0; k <= n; k++) { const e = E[k % n]; if (e < 0.03) c.copy(G); else if (e < 0.15) c.copy(G).lerp(Yl, (e - 0.03) / 0.12); else c.copy(Yl).lerp(R, Math.min(1, (e - 0.15) / 0.35)); for (let j = 0; j < seg; j++) { const o = 3 * (k * seg + j); col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; } }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+// ---- arrows: the direction each framing pushes K, with a small disc of the contact plane at the foot ----
+const shaftGeo = new THREE.CylinderGeometry(1, 1, 1, 8).translate(0, 0.5, 0), headGeo = new THREE.ConeGeometry(1, 1, 12).translate(0, 0.5, 0), footGeo = new THREE.CircleGeometry(1, 28);
+shaftGeo.userData.shared = headGeo.userData.shared = footGeo.userData.shared = true;
+const footMat = new THREE.MeshBasicMaterial({ color: 0xffd38a, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
+function arrowSet(pts, dirs, mat) { const n = pts.length, sh = new THREE.InstancedMesh(shaftGeo, mat, n), hd = new THREE.InstancedMesh(headGeo, mat, n), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), L = 0.3;
+  for (let k = 0; k < n; k++) { const p = pts[k], d = dirs[k]; q.setFromUnitVectors(Y, new THREE.Vector3(d[0], d[1], d[2])); M.compose(new THREE.Vector3(p[0], p[1], p[2]), q, new THREE.Vector3(0.012, L, 0.012)); sh.setMatrixAt(k, M); M.compose(new THREE.Vector3(p[0] + L * d[0], p[1] + L * d[1], p[2] + L * d[2]), q, new THREE.Vector3(0.036, 0.09, 0.036)); hd.setMatrixAt(k, M); }
+  const g = new THREE.Group(); g.add(sh, hd); return g; }
+function pushArrows() { const L = S.lab; if (!L || !S.show.arrows || S.push.k < 0.99) return; const sets = [];
+  if (S.push.on) sets.push(['contact', S.push.mode === 'reeb' ? 'reeb' : 'contact', pushMat]); if (S.fr.board) sets.push(['board', 'board', boardMat]); if (S.fr.seifert) sets.push(['seifert', 'seifert', seifMat]); if (!sets.length) return;
+  L.data.forEach((d) => { const M = Math.max(18, Math.min(48, Math.round(d.L / 0.22))), idx = []; let k = 0; for (let m = 0; m < M; m++) { const s = d.L * m / M; while (k < d.n - 1 && d.cum[k + 1] < s) k++; idx.push(k); }
+    const pts = idx.map((i) => [d.P[3 * i], d.P[3 * i + 1], d.P[3 * i + 2]]);
+    const feet = new THREE.InstancedMesh(footGeo, footMat, pts.length), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), Mx = new THREE.Matrix4(); pts.forEach((p, j) => { const N = CT.normal(ST(), p); q.setFromUnitVectors(Z, new THREE.Vector3(N[0], N[1], N[2])); Mx.compose(new THREE.Vector3(p[0], p[1], p[2]), q, new THREE.Vector3(0.17, 0.17, 0.17)); feet.setMatrixAt(j, Mx); }); extraGroup.add(feet);
+    sets.forEach(([, fk, mat]) => { const V = d.frames[fk]; extraGroup.add(arrowSet(pts, idx.map((i) => CT.unit([V[3 * i], V[3 * i + 1], V[3 * i + 2]])), mat)); }); }); }
 
 /* ======================= analysis ======================= */
 function analyse() {
@@ -2187,12 +2295,13 @@ function analyse() {
   const t0 = performance.now();
   S.inv = CT.invariants(ST(), S.comps);
   // knot type: from the front for ξ_std (that is where the crossings are read), from a generic view for ξ_OT
-  const B = S.struct === 'std' ? CT.FRONT_B : { e1: CT.unit([1, 0.13, 0.05]), e2: CT.unit([-0.05, 0.2, 1]), d: null }; if (!B.d) B.d = CT.unit(CT.cross(B.e1, B.e2));
+  const B = isStd() ? CT.FRONT_B : { e1: CT.unit([1, 0.13, 0.05]), e2: CT.unit([-0.05, 0.2, 1]), d: null }; if (!B.d) B.d = CT.unit(CT.cross(B.e1, B.e2));
   try { const { cr } = GEO.findCrossings(S.comps, B); const G = GEO.buildGauss(S.comps, cr).G; const n = KM.simplify(G).sign.length; S.id = n <= 16 ? KA.analyze(G, { homfly: false, kh: false }) : { tooBig: n }; } catch (e) { console.warn(e); S.id = null; }
   // push-off crossings in the front (for the board)
   S.lab = null; ensureLab(true);
   S.pushLk = S.push.on ? S.comps.map((P, c) => CT.lkPoly(P, pushCurve(P, dispEps(c), S.push.mode))) : null;
   S.analyseMs = performance.now() - t0; renderLedger(); drawBoards(); buildExtras(); drawInfo(); drawLabPanel();
+  renderSymTable(); if (S.symMsg) { const A = S.symMsg; S.symMsg = null; symReport(A); }
   if (S.stabMsg) { const m = S.stabMsg, r = S.inv.comps[m.c]; S.stabMsg = null; flash(`${m.sign > 0 ? 'S₊' : 'S₋'} eklendi${m.moved ? ' (kaspa çok yakındı, biraz öteye kondu)' : ''}: tb ${mn(m.tb)} → ${mn(r.tb)}, rot ${mn(m.rot)} → ${mn(r.rot)}. Ön izdüşümde iki yeni kasp (zikzak), Lagrange izdüşümünde küçük bir kıvrım ve onun −1 işaretli kesişimi.`); }
 }
 function knotFacts() {
@@ -2204,19 +2313,20 @@ function knotFacts() {
 }
 function renderLedger() {
   const inv = S.inv; const f = knotFacts();
-  $('kname').textContent = f ? f.name : '—'; $('idsrc').textContent = S.comps.length ? (S.struct === 'std' ? 'ön izdüşümün kesişimlerinden' : 'genel bir izdüşümden') : '';
+  $('kname').textContent = f ? f.name : '—'; $('idsrc').textContent = S.comps.length ? (isStd() ? 'ön izdüşümün kesişimlerinden' : 'genel bir izdüşümden') : '';
   $('kinfo').textContent = f && !f.link && f.g !== null && f.g !== undefined ? `3-cins g = ${f.g}${f.tbmax !== null && f.tbmax !== undefined ? ` · en büyük tb (KnotInfo) = ${mn(f.tbmax)}` : ''}` : f && f.link ? `${S.comps.length} bileşenli bağ` : '';
   if (!inv) { $('legbox').innerHTML = 'Bir hazır düğüm seçin ya da kalemle çizin.'; $('tbways').innerHTML = $('rotways').innerHTML = $('benbox').innerHTML = ''; $('tbnote').textContent = $('rotnote').textContent = ''; explain(); return; }
-  const std = S.struct === 'std'; const e = Math.max(...inv.comps.map((r) => r.legErr));
+  const std = isStd(); const e = Math.max(...inv.comps.map((r) => r.legErr));
   $('legbox').innerHTML = `Her noktada teğet, o noktadaki kontakt düzleminde: en büyük |α(T)|/|T| = <b class="${e < 1e-2 ? 'ok' : 'bad'}">${e.toExponential(1)}</b> ${e < 1e-2 ? '✓ (sayısal hata düzeyinde)' : '✗'}` + (Math.min(...inv.comps.map((r) => r.sep)) < 0.01 ? `<br><span class="warn">K kendine çok yaklaşıyor (en yakın iki iplik arası ${Math.min(...inv.comps.map((r) => r.sep)).toExponential(1)}): küçük bir kıpırtı bir kesişimi değiştirebilir. İtme bu aralıktan kısa tutuldu.</span>` : '');
   const row = (lab, v, how) => `<span>${lab}</span><span class="how">${how}</span><span class="v">${v}</span>`;
   let tb = '', rot = '';
   inv.comps.forEach((r, i) => { const K = inv.comps.length > 1 ? `K${sub(i)}: ` : '';
     tb += row(K + 'itme', mn(r.tb), `lk(K, K′) Gauss integrali ${mn(r.tbLk.toFixed(3))}${S.pushLk ? ` · gösterilen K′: ${mn(S.pushLk[i].toFixed(3))}` : ''}`);
     if (std) { tb += row(K + 'ön', mn(r.tbFront), `w − ½·kasp = ${mn(r.wFront)} − ${r.cusps.length}/2`); tb += row(K + 'Lagrange', mn(r.tbLag), `yazım = ${mn(r.wLag)}`); }
-    rot += row(K + 'çatı', mn(r.rot), `${std ? '∂y' : 's = cosθ e_r − sinθ(cos r e_θ − sin r e_z)'} çatısında dönüş ${mn(r.rotTriv.toFixed(3))}`);
+    rot += row(K + 'çatı', mn(r.rot), `${S.struct === 'std' ? '∂y' : S.bar ? 's̄ (s’nin aynadaki görüntüsü)' : 's = cosθ e_r − sinθ(cos r e_θ − sin r e_z)'} çatısında dönüş ${mn(r.rotTriv.toFixed(3))}`);
     if (std) { rot += row(K + 'ön', mn(r.rotFront), `½(D − U) = ½(${r.D} − ${r.U})`); rot += row(K + 'Lagrange', mn(Math.round(r.rotLag)), `dönme sayısı ${mn(r.rotLag.toFixed(3))}`); } });
   if (inv.lk.length) tb += row('lk', inv.lk.map((x) => mn(x.v)).join(', '), 'bileşenler arası bağlantı');
+  if (e > 0.05) { const no = row('—', '—', 'K bu yapının düzlemlerine teğet değil (Legendrian değil): tb ve rot burada tanımlı değil.'); tb = no; rot = no; }
   $('tbways').innerHTML = tb; $('rotways').innerHTML = rot; $('tbhow').textContent = std ? 'üç yoldan' : 'itmeyle'; $('rothow').textContent = std ? 'üç yoldan' : 'düzlem alanının çatısıyla';
   const agree = inv.comps.every((r) => !std || (r.tb === r.tbFront && r.tbFront === r.tbLag && r.rot === r.rotFront && r.rotFront === Math.round(r.rotLag)));
   $('tbnote').innerHTML = (std ? (agree ? '<span class="ok">Üç yol aynı sonucu veriyor ✓</span> ' : '<span class="bad">Yollar uyuşmuyor</span> ') : '') + 'tb, K’yi kontakt düzlemleri boyunca (ya da düzlemlere dik) itince elde edilen K′ ile K’nin bağlantı sayısıdır: kontakt çerçevesinin Seifert çerçevesine göre bükümü.';
@@ -2226,13 +2336,15 @@ function renderLedger() {
   if (f && !f.link && f.g !== null && f.g !== undefined && inv.comps.length === 1) { const r = inv.comps[0], lhs = r.tb + Math.abs(r.rot), rhs = 2 * f.g - 1, ok = lhs <= rhs;
     ben = `<dl class="kv"><dt>tb + |rot|</dt><dd>${mn(r.tb)} + ${Math.abs(r.rot)} = ${mn(lhs)}</dd><dt>2g − 1</dt><dd>${mn(rhs)}</dd></dl><p class="${ok ? 'ok' : 'bad'}">${ok ? '✓ tb + |rot| ≤ 2g − 1 sağlanıyor' : '✗ Eşitsizlik bozuldu: bu kontakt yapı sıkı olamaz (Eliashberg). Aşırı bükümlü diskin kenarı tb = 0 olan bir düğümsüzdür.'}</p>`;
     ben += `<p class="note">tb + rot = ${mn(r.tb + r.rot)} ${(r.tb + r.rot) % 2 ? 'tek ✓' : 'çift ✗'} — her Legendrian düğümde tb + rot tektir.</p>`;
-    if (f.tbmax !== null && f.tbmax !== undefined) ben += `<p class="note">KnotInfo’ya göre bu düğüm tipinin en büyük tb’si ${mn(f.tbmax)}${S.struct === 'std' ? (r.tb === f.tbmax ? ': bu temsil en büyük değere ulaşıyor.' : r.tb < f.tbmax ? `: bu temsil ${f.tbmax - r.tb} kez kararlılaştırılmış bir temsille aynı tb’ye sahip.` : ' — bu değerden büyük çıkması sıkı yapıda olanaksızdır.') : '; aşırı bükümlü yapıda bu sınır geçerli değildir.'}</p>`; }
+    if (f.tbmax !== null && f.tbmax !== undefined) ben += `<p class="note">KnotInfo’ya göre bu düğüm tipinin en büyük tb’si ${mn(f.tbmax)}${isStd() ? (r.tb === f.tbmax ? ': bu temsil en büyük değere ulaşıyor.' : r.tb < f.tbmax ? `: bu temsil ${f.tbmax - r.tb} kez kararlılaştırılmış bir temsille aynı tb’ye sahip.` : ' — bu değerden büyük çıkması sıkı yapıda olanaksızdır.') : '; aşırı bükümlü yapıda bu sınır geçerli değildir.'}</p>`; }
   else if (inv.comps.length > 1) ben = '<p class="note">Bağlarda her bileşen için ayrı ayrı: bileşenler düğümsüz ise tb + |rot| ≤ −1.</p>' + inv.comps.map((r, i) => `<p class="${r.tb + Math.abs(r.rot) <= -1 ? 'ok' : 'bad'}">K${sub(i)}: ${mn(r.tb)} + ${Math.abs(r.rot)} = ${mn(r.tb + Math.abs(r.rot))} ${r.tb + Math.abs(r.rot) <= -1 ? '≤ −1 ✓' : '> −1 ✗'}</p>`).join('');
+  if (e > 0.05) ben = '<p class="note">Legendrian olmayan bir eğri için tb ve rot tanımlı değil.</p>';
+  else if (S.bar) ben = `<p class="note">Aynadaki yapı negatif bir kontakt yapı: Bennequin eşitsizliği ℝ³’ün yönü ters çevrilince geçerlidir. O yönde bağlantı sayıları, dolayısıyla tb, işaret değiştirir: tb = ${inv.comps.map((r) => mn(-r.tb)).join(', ')}.</p>` + (inv.comps.length === 1 ? `<p class="note">tb + |rot| = ${mn(-inv.comps[0].tb)} + ${Math.abs(inv.comps[0].rot)} (ters yönde ölçülmüş tb ile)</p>` : '');
   $('benbox').innerHTML = ben || '<p class="note">Düğüm tipi tanınınca gösterilir.</p>';
   explain();
 }
 function explain() {
-  const std = S.struct === 'std'; let h = '';
+  const std = isStd(); let h = '';
   h += std ? 'ξ<sub>std</sub> = ker(dz − y dx): düzlemler x yönünde sabit, y arttıkça x ekseni çevresinde döner (y = 0’da yatay). Legendrian eğride dz = y dx; bu yüzden ön izdüşümde eğim y’ye eşittir ve y koordinatı gölgeden geri okunur. '
     : 'ξ<sub>OT</sub> = ker(cos r dz + r sin r dθ): eksenden uzaklaştıkça düzlemler durmadan döner ve r = π’de yeniden yataylaşır. z = 0, r ≤ π diski aşırı bükümlü disktir: kenarı tb = 0 olan bir Legendrian düğümsüzdür. ';
   if (S.tool === 'pen') h += 'Kalem yalnızca bulunduğu düzlemin içinde ilerler: elinizi düzleme dik (kırmızı ok) yönde götürürseniz kalem gelmez; o yönde ilerlemek için düzlemlerin dönmesinden yararlanıp küçük döngüler çizmeniz gerekir. ';
@@ -2241,18 +2353,21 @@ function explain() {
   if (S.fr.board) h += std ? 'Camgöbeği K′, ön izdüşümün <b>tahta çerçevesi</b>: tahtada K’nin hemen yanına çizilen paralel kopya. Kasplar dışında kontakt düzleminin normaliyle aynı doğrultudadır (ön izdüşümün eğimi y olduğu için tahtadaki normal (−y, 0, 1) ∝ düzlemin normali); kaspı yuvarlarken K’nin çevresinde fazladan yarım tur döner. Bu yüzden lk(tahta) = w ve lk(kontakt) = w − c/2. ' : 'Camgöbeği K′, genel bir izdüşümün tahta çerçevesidir: lk = o izdüşümün yazımı. ';
   if (S.fr.seifert) h += 'Yeşil K′ <b>Seifert çerçevesi</b>: Seifert algoritmasının yüzeyinde her kesişimde yarım bükümlü bir bant vardır; K bir kesişimden geçerken K′ o kesişimin işaretinin tersine yarım tur döner. Her kesişimden iki kez geçildiği için toplam −w tur: tahtanın w’sini götürür, lk = 0. ';
   if (S.rw.on) h += `Turuncu ok teğet T, beyaz ok düzlem alanının küresel kesiti s${std ? ' (ξstd’de ∂y, her düzlemin içinde)' : ''}. Nokta K boyunca dolaşırken T, s’ye göre döner; toplam tur sayısı rot’tur${std ? ': T yalnız kasplarda ±∂y olur, aşağı kasplar +, yukarı kasplar − yönde geçer, rot = ½(D − U)' : ''}. `;
+  if (S.push.on || S.fr.board || S.fr.seifert) h += S.show.arrows ? 'Oklar her çerçevenin K’yi hangi yöne ittiğini gösterir; okun dibindeki sarı disk o noktadaki kontakt düzlemidir. Mor oklar “düzlem içinde” itmede diskin içinde yatar (K’ye dik), “dik” itmede diskten dışarı çıkar; camgöbeği ve yeşil oklar diskle K boyunca değişen bir açı yapar: kasplarda ve kesişimlerde dönerler. ' : '';
+  if (S.bar) h += `Aynadaki düzlemler: ${S.struct === 'std' ? 'ξ̄ = ker(dz + y dx)' : 'ξ̄OT = ker(cos r dz − r sin r dθ)'}, yönü ters çeviren her (±x, ±y, ±z) dönüşümünün ξ’yi götürdüğü yapı. α∧dα < 0: negatif bir kontakt yapı. Aynada Legendrian olan bir düğüm ξ’de Legendrian değildir. ℝ³’ün olağan yönüyle ölçülen bağlantı sayıları işaret değiştirir; bu yüzden buradaki “tb” aynadaki düğümün tb’sinin eksisidir. `;
+  if (S.symLast) h += S.symLast + ' ';
   if (S.tool && S.tool.startsWith('stab')) h += 'Kararlılaştırma: seçtiğiniz yerde Lagrange izdüşümüne küçük bir kıvrım (ön izdüşümde bir zikzak: iki kasp) eklenir. Düğüm tipi değişmez; tb bir azalır, rot ±1 değişir. Hangisi olduğu kıvrımın hangi yana döndüğüne bağlıdır. ';
   $('explain').innerHTML = h;
 }
 
 /* ======================= scene content ======================= */
-function setComps(comps, opt) { S.comps = comps.map((P) => Array.from(P)); S.open = null; S.push.on = false; S.stabHi = null; S.labC = 0; S.otDisc = !!(opt && opt.otDisc); buildOpen(); buildKnot(); S.dirty = true; S.analyseAt = performance.now(); updatePushBtn(); }
+function setComps(comps, opt) { S.symLast = ''; showMirror(null); S.comps = comps.map((P) => Array.from(P)); S.open = null; S.push.on = false; S.stabHi = null; S.labC = 0; S.otDisc = !!(opt && opt.otDisc); buildOpen(); buildKnot(); S.dirty = true; S.analyseAt = performance.now(); updatePushBtn(); }
 function loadPreset(key) {
   if (key.startsWith('ot:')) { setStruct('ot', true); setComps([CT.otCircle(Math.PI, 360)], { otDisc: true }); flash('Aşırı bükümlü diskin kenarı: z = 0, r = π çemberi. Diskin içinde düzlemler önce dikleşir, r = π’de yeniden yataylaşır; kenar boyunca düzlemler diske teğettir.'); return; }
   setStruct('std', true); const p = CT.PRESETS[key]; if (!p) return; setComps(p.comps()); flash(p.t);
 }
 function setStruct(s, keep) {
-  if (S.struct === s && keep) { return; } S.struct = s; $('st-std').setAttribute('aria-pressed', String(s === 'std')); $('st-ot').setAttribute('aria-pressed', String(s === 'ot'));
+  if (S.struct === s && keep && !S.bar) { return; } S.struct = s; S.bar = false; if ($('barbtn')) $('barbtn').setAttribute('aria-pressed', 'false'); showMirror(null); $('st-std').setAttribute('aria-pressed', String(s === 'std')); $('st-ot').setAttribute('aria-pressed', String(s === 'ot'));
   buildPlanes(); placeBoards(); if (!keep) { S.comps = []; S.open = null; buildOpen(); buildKnot(); S.otDisc = false; } S.dirty = true; S.analyseAt = performance.now();
   frameView(); drawMenu();
 }
@@ -2266,11 +2381,12 @@ $('st-ot').addEventListener('click', () => setStruct('ot'));
 /* ======================= tools ======================= */
 function setTool(t) { S.tool = t; document.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === t))); controls.enabled = !S.xr && (t === 'orbit' || t.startsWith('stab')); showPen(null); showPick(null); hint(); explain(); drawMenu(); }
 document.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
-document.querySelectorAll('[data-show]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.show; S.show[k] = !S.show[k]; b.setAttribute('aria-pressed', String(S.show[k])); if (k === 'planes' || k === 'slice') buildPlanes(); if (k === 'boards') placeBoards(); buildExtras(); drawMenu(); }));
+document.querySelectorAll('[data-show]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.show; S.show[k] = !S.show[k]; b.setAttribute('aria-pressed', String(S.show[k])); if (k === 'planes' || k === 'slice') buildPlanes(); if (k === 'boards') placeBoards(); if (k === 'legcol') buildKnot(); else buildExtras(); explain(); drawMenu(); }));
 document.querySelectorAll('[data-pmode]').forEach((b) => b.addEventListener('click', () => { S.push.mode = b.dataset.pmode; document.querySelectorAll('[data-pmode]').forEach((q) => q.setAttribute('aria-pressed', String(q.dataset.pmode === S.push.mode))); if (S.push.on) { S.push.t0 = performance.now(); S.push.k = 0; } S.dirty = true; explain(); drawMenu(); }));
 function updatePushBtn() { $('push').textContent = S.push.on ? 'İtmeyi kaldır' : 'K’yi düzlemler boyunca it'; }
 function togglePush() { if (!S.comps.length) { flash('Önce bir Legendrian düğüm seçin ya da çizip kapatın.'); return; } S.push.on = !S.push.on; S.push.t0 = performance.now(); S.push.k = 0; updatePushBtn(); S.dirty = true; S.analyseAt = performance.now(); drawMenu(); }
 $('push').addEventListener('click', togglePush);
+document.querySelectorAll('[data-symb]').forEach((b) => b.addEventListener('click', () => symMap(b.dataset.symb))); $('symundo').addEventListener('click', symUndo); $('barbtn').addEventListener('click', toggleBar);
 $('frb').addEventListener('click', () => toggleFrame('board')); $('frs').addEventListener('click', () => toggleFrame('seifert')); $('rwbtn').addEventListener('click', toggleWalker);
 $('rwplay').addEventListener('click', () => walkerPlay()); $('labnext').addEventListener('click', nextComp);
 // click a chart to move the walker there
@@ -2292,7 +2408,7 @@ function closeOpen() {
   const A = S.open[S.open.length - 1], B = S.open[0]; const cl = CT.connect(ST(), A, B);
   if (cl.err > 1e-4) { flash('Uçlar Legendrian bir yolla birleştirilemedi; biraz daha yakınlaştırıp yeniden deneyin.'); return; }
   const raw = CT.thin(S.open.concat(cl.pts.slice(1, -1)), 0.001); let pts = CT.thinSafe(raw, Math.max(0.006, CT.curveLen(raw) / 1800)); let P = pts.flat();
-  if (S.struct === 'std') P = Array.from(CT.tidyStd(P));
+  if (isStd()) P = Array.from(CT.tidyStd(P));
   S.comps.push(Array.from(P)); S.open = null; buildOpen(); buildKnot(); S.dirty = true; S.analyseAt = performance.now();
   flash(`Kapatıldı: son noktadan ilk noktaya ${cl.pts.length} adımlık Legendrian bir yol eklendi (Chow–Rashevskii: kontakt yapıda her iki nokta böyle bir yolla birleşir).`);
 }
@@ -2315,7 +2431,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const R = mathRay(e);
   if (S.tool === 'pen') { const camDir = new THREE.Vector3(); camera.getWorldDirection(camDir); const inv = new THREE.Matrix4().copy(mm.matrixWorld).invert(); const n = camDir.transformDirection(inv).normalize();
     const p0 = S.open ? new THREE.Vector3(...S.open[S.open.length - 1]) : new THREE.Vector3(0, 0, 0); const h = hitPlane(R, p0, n); if (!h) return; drag = { kind: 'pen', n, p0 }; if (!S.open) S.open = [[h.x, h.y, h.z]]; penTo([h.x, h.y, h.z]); buildOpen(); }
-  else if (S.tool === 'front') { const by = BOX.std.y + 0.9; if (S.struct !== 'std') setStruct('std', true); const h = hitPlane(R, new THREE.Vector3(0, by, 0), new THREE.Vector3(0, 1, 0)); if (!h) return; drag = { kind: 'front' }; S.strokeXZ = [h.x, h.z]; }
+  else if (S.tool === 'front') { const by = BOX.std.y + 0.9; if (!isStd()) { if (S.bar) toggleBar(); setStruct('std', true); } const h = hitPlane(R, new THREE.Vector3(0, by, 0), new THREE.Vector3(0, 1, 0)); if (!h) return; drag = { kind: 'front' }; S.strokeXZ = [h.x, h.z]; }
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!drag) return; const R = mathRay(e);
@@ -2330,7 +2446,7 @@ canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointerc
 
 /* ======================= WebXR: menu and info panels, controllers ======================= */
 function panel(w, h, pw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const mesh = new THREE.Mesh(new THREE.PlaneGeometry(pw, pw * h / w), new THREE.MeshBasicMaterial({ map: tex, transparent: true })); mesh.visible = false; scene.add(mesh); return { cv, ctx: cv.getContext('2d'), tex, mesh }; }
-const xrMenu = panel(1024, 1010, 0.5), xrInfo = panel(1024, 900, 0.46);
+const xrMenu = panel(1024, 1240, 0.5), xrInfo = panel(1024, 900, 0.46);
 const MENU = [
   [{ id: 'st:std', t: 'Sıkı ξstd' }, { id: 'st:ot', t: 'Aşırı bükümlü ξOT' }, { id: 't:orbit', t: 'Tut / döndür' }, { id: 't:pen', t: 'Legendrian kalem' }],
   [{ id: 't:front', t: 'Ön izdüşümü çiz' }, { id: 'a:close', t: 'Kapat' }, { id: 'a:clear', t: 'Temizle' }, { id: 'a:push', t: 'K’yi it (tb)' }],
@@ -2338,9 +2454,12 @@ const MENU = [
   [{ id: 'p:hopf', t: 'Hopf bağı' }, { id: 'p:ot:disc', t: 'OT diskinin kenarı' }, { id: 's:slice', t: 'Bir doğru boyunca' }, { id: 's:ribbon', t: 'Kontakt şeridi' }],
   [{ id: 's:planes', t: 'Düzlemler' }, { id: 's:rays', t: 'İzdüşüm ışınları' }, { id: 'm:plane', t: 'İtme: düzlemde' }, { id: 'm:reeb', t: 'İtme: dik' }],
   [{ id: 'f:board', t: 'Tahta K′' }, { id: 'f:seifert', t: 'Seifert K′' }, { id: 'a:rotw', t: 'Teğeti gezdir' }, { id: 'a:rwplay', t: 'Gezdir: dur / devam' }],
-  [{ id: 't:stabP', t: 'S₊ ekle (göster)' }, { id: 't:stabM', t: 'S₋ ekle (göster)' }, { id: 'a:comp', t: 'Sonraki bileşen' }, { id: 'p:stabM', t: 'S₋ (hazır)' }],
+  [{ id: 't:stabP', t: 'S₊ ekle (göster)' }, { id: 't:stabM', t: 'S₋ ekle (göster)' }, { id: 's:arrows', t: 'İtme okları' }, { id: 's:legcol', t: 'Legendrian mı? (renk)' }],
+  [{ id: 'y:rz', t: 'Döndür z: (−x, −y, z)' }, { id: 'y:rx', t: 'Döndür x: (x, −y, −z)' }, { id: 'y:ry', t: 'Döndür y: (−x, y, −z)' }, { id: 'y:undo', t: 'Geri al' }],
+  [{ id: 'y:mz', t: 'Ayna xy: z ↦ −z' }, { id: 'y:my', t: 'Ayna xz: y ↦ −y' }, { id: 'y:mx', t: 'Ayna yz: x ↦ −x' }, { id: 'y:bar', t: 'Aynadaki düzlemler ξ̄' }],
+  [{ id: 'y:mo', t: 'Merkez: (−x, −y, −z)' }, { id: 'a:comp', t: 'Sonraki bileşen' }, { id: 'p:stabP', t: 'S₊ (hazır)' }, { id: 'p:stabM', t: 'S₋ (hazır)' }],
 ];
-function menuActive(id) { const [k, v] = id.split(':'); if (k === 'st') return S.struct === v; if (k === 't') return S.tool === v; if (k === 's') return !!S.show[v]; if (k === 'm') return S.push.mode === v; if (id === 'a:push') return S.push.on; if (k === 'f') return !!S.fr[v]; if (id === 'a:rotw') return S.rw.on; if (id === 'a:rwplay') return S.rw.on && S.rw.play; return false; }
+function menuActive(id) { const [k, v] = id.split(':'); if (k === 'st') return S.struct === v; if (k === 't') return S.tool === v; if (k === 's') return !!S.show[v]; if (k === 'm') return S.push.mode === v; if (id === 'a:push') return S.push.on; if (k === 'f') return !!S.fr[v]; if (id === 'a:rotw') return S.rw.on; if (id === 'a:rwplay') return S.rw.on && S.rw.play; if (id === 'y:bar') return S.bar; return false; }
 function drawMenu() {
   const { ctx: g, cv } = xrMenu, W = cv.width, H = cv.height; g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(13,20,32,0.93)'; g.beginPath(); g.roundRect(0, 0, W, H, 36); g.fill();
   g.fillStyle = '#e5ebf2'; g.font = '600 40px "STIX Two Text"'; g.fillText('ContactKnotLab XR', 30, 58);
@@ -2353,7 +2472,7 @@ function drawMenu() {
 function drawInfo() {
   const { ctx: g, cv } = xrInfo, W = cv.width, H = cv.height; g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(13,20,32,0.93)'; g.beginPath(); g.roundRect(0, 0, W, H, 36); g.fill();
   const f = knotFacts(), inv = S.inv; let y = 70; const line = (t, font, col) => { g.font = font || '400 34px "STIX Two Text"'; g.fillStyle = col || '#e5ebf2'; let s = t; while (g.measureText(s).width > W - 60 && s.length > 4) s = s.slice(0, -2); g.fillText(s, 30, y); y += font && font.includes('600') ? 54 : 46; };
-  line(S.struct === 'std' ? 'ξstd = ker(dz − y dx) · sıkı' : 'ξOT = ker(cos r dz + r sin r dθ) · aşırı bükümlü', '600 36px "IBM Plex Sans"', '#ffd38a');
+  line(S.bar ? (S.struct === 'std' ? 'ξ̄ = ker(dz + y dx) · aynadaki (negatif) yapı' : 'ξ̄OT = ker(cos r dz − r sin r dθ) · aynadaki yapı') : isStd() ? 'ξstd = ker(dz − y dx) · sıkı' : 'ξOT = ker(cos r dz + r sin r dθ) · aşırı bükümlü', '600 36px "IBM Plex Sans"', '#ffd38a');
   line(f ? `Düğüm: ${f.name}${f.g !== undefined && f.g !== null ? ` · g = ${f.g}` : ''}${f.tbmax !== undefined && f.tbmax !== null ? ` · en büyük tb ${mn(f.tbmax)}` : ''}` : 'Düğüm: —');
   if (inv) { inv.comps.forEach((r, i) => { const K = inv.comps.length > 1 ? `K${sub(i)} ` : '';
       line(`${K}tb = ${mn(r.tb)}  (itme: lk = ${mn(r.tbLk.toFixed(2))}${r.tbFront !== undefined ? `; ön: ${mn(r.wFront)} − ${r.cusps.length}/2` : ''})`);
@@ -2368,7 +2487,7 @@ function drawInfo() {
 function menuAction(id) {
   const [k, v] = id.split(':');
   if (k === 'st') setStruct(v); else if (k === 't') setTool(v); else if (id === 'a:close') closeOpen(); else if (id === 'a:clear') $('clear').click(); else if (id === 'a:push') togglePush();
-  else if (k === 'p') loadPreset(id.slice(2)); else if (k === 's') { const b = document.querySelector(`[data-show="${v}"]`); if (b) b.click(); } else if (k === 'm') { const b = document.querySelector(`[data-pmode="${v}"]`); if (b) b.click(); } else if (k === 'f') toggleFrame(v); else if (id === 'a:rotw') toggleWalker(); else if (id === 'a:rwplay') walkerPlay(); else if (id === 'a:comp') nextComp();
+  else if (k === 'p') loadPreset(id.slice(2)); else if (k === 's') { const b = document.querySelector(`[data-show="${v}"]`); if (b) b.click(); } else if (k === 'm') { const b = document.querySelector(`[data-pmode="${v}"]`); if (b) b.click(); } else if (k === 'f') toggleFrame(v); else if (id === 'a:rotw') toggleWalker(); else if (id === 'a:rwplay') walkerPlay(); else if (id === 'a:comp') nextComp(); else if (k === 'y') { if (v === 'undo') symUndo(); else if (v === 'bar') toggleBar(); else symMap(v); }
   drawMenu(); drawInfo();
 }
 const xrState = [0, 1].map((i) => {
@@ -2394,7 +2513,7 @@ function xrSelectStart(st) {
   const m = menuHit(st); if (m) { if (m !== 'panel') menuAction(m); return; }
   if (S.tool.startsWith('stab')) { applyStab(xrPick(st)); return; }
   if (S.tool === 'pen') { st.act = { kind: 'pen' }; const p = toMath(xrTip(st)); if (!S.open) S.open = [p]; penTo(p); buildOpen(); return; }
-  if (S.tool === 'front') { const r = xrRay(st); const R = { o: new THREE.Vector3(...toMath(r.origin)), d: new THREE.Vector3(...toMath(r.origin.clone().add(r.direction))).sub(new THREE.Vector3(...toMath(r.origin))).normalize() }; const h = hitPlane(R, new THREE.Vector3(0, BOX.std.y + 0.9, 0), new THREE.Vector3(0, 1, 0)); if (h) { if (S.struct !== 'std') setStruct('std', true); S.strokeXZ = [h.x, h.z]; st.act = { kind: 'front' }; } return; }
+  if (S.tool === 'front') { const r = xrRay(st); const R = { o: new THREE.Vector3(...toMath(r.origin)), d: new THREE.Vector3(...toMath(r.origin.clone().add(r.direction))).sub(new THREE.Vector3(...toMath(r.origin))).normalize() }; const h = hitPlane(R, new THREE.Vector3(0, BOX.std.y + 0.9, 0), new THREE.Vector3(0, 1, 0)); if (h) { if (!isStd()) { if (S.bar) toggleBar(); setStruct('std', true); } S.strokeXZ = [h.x, h.z]; st.act = { kind: 'front' }; } return; }
   st.act = { kind: 'grab', ...grabStart(st) };
 }
 function xrPick(st) { const r = xrRay(st); const o = new THREE.Vector3(...toMath(r.origin)), d = new THREE.Vector3(...toMath(r.origin.clone().add(r.direction))).sub(o).normalize(); return pickKnot({ o, d }); }
@@ -2430,10 +2549,11 @@ renderer.setAnimationLoop((t) => {
   if (S.push.on && S.push.k < 1) { S.push.k = Math.min(1, (now - S.push.t0) / 900); buildExtras(); if (S.push.k >= 1) { drawBoards(); explain(); } }
   if (S.rw.on && S.lab) { if (S.rw.play) S.rw.s = S.rw.base + (now - S.rw.t0) / 16000; updateWalker(); if (now - lastChart > 90) { lastChart = now; drawLabCharts(); S.boardsDirty = true; } }
   if (S.stabHi && now - S.stabHi.t0 > 6000) { S.stabHi = null; buildExtras(); }
+  if (S.symAnim) symTick(now);
   if (S.boardsDirty && now - lastBoards > 60) { S.boardsDirty = false; lastBoards = now; drawBoards(); }
   renderer.render(scene, camera);
 });
-window.__ct = { S, toggleFrame, toggleWalker, walkerPlay, applyStab, pickKnot, nextComp, drawLabPanel, labBoard, rwState, loadPreset, setStruct, setTool, togglePush, closeOpen, penTo, analyse, drawBoards, menuAction, MENU, xrMenu, camera, world, mm, CT };
+window.__ct = { S, symMap, symUndo, toggleBar, SYMS, toggleFrame, toggleWalker, walkerPlay, applyStab, pickKnot, nextComp, drawLabPanel, labBoard, rwState, loadPreset, setStruct, setTool, togglePush, closeOpen, penTo, analyse, drawBoards, menuAction, MENU, xrMenu, camera, world, mm, CT };
 // start
 buildPlanes(); placeBoards(); setTool('orbit'); drawMenu(); loadPreset('rtref'); frameView(); hint();
 document.fonts && document.fonts.ready.then(() => { drawBoards(); drawMenu(); drawInfo(); });
